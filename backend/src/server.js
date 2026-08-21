@@ -14,6 +14,12 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: env
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'phe-analysis-api', time: new Date().toISOString() }));
 
+// Friendly root: send humans to the web app if FRONTEND_URL is configured.
+app.get('/', (req, res) => {
+  if (process.env.FRONTEND_URL) return res.redirect(302, process.env.FRONTEND_URL);
+  res.json({ status: 'ok', service: 'phe-analysis-api', docs: '/api/health' });
+});
+
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/upload', upload.single('file'), require('./routes/uploadRoutes'));
 app.use('/api/phe', require('./routes/pheRoutes'));
