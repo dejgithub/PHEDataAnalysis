@@ -1,7 +1,7 @@
 'use client';
 
 import { Bar } from 'react-chartjs-2';
-import { registerCharts, baseOptions, CATEGORY_COLORS } from '../registry';
+import { registerCharts, baseOptions, CATEGORY_COLORS } from './registry';
 
 registerCharts();
 

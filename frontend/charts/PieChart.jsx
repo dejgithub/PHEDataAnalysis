@@ -1,7 +1,7 @@
 'use client';
 
 import { Pie } from 'react-chartjs-2';
-import { registerCharts, baseOptions, PALETTE } from '../registry';
+import { registerCharts, baseOptions, PALETTE } from './registry';
 
 registerCharts();
 
