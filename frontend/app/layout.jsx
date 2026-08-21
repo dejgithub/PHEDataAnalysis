@@ -24,6 +24,9 @@ export default function RootLayout({ children }) {
 
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script src="/env.js" />
+      </head>
       <body>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>

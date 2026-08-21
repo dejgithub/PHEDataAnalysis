@@ -21,4 +21,5 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 EXPOSE 3000
-CMD ["node", "server.js"]
+# Write runtime config from env var, then start the standalone server.
+CMD ["sh", "-c", "mkdir -p public && printf 'window.__ENV={NEXT_PUBLIC_API_URL:\"%s\"};' \"$NEXT_PUBLIC_API_URL\" > public/env.js && node server.js"]

@@ -21,7 +21,11 @@ async function request(path, { method = 'GET', body, isForm = false, ...rest } =
   if (token) headers.Authorization = `Bearer ${token}`;
   if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${path}`, {
+  // Runtime config (public/env.js written at container start) wins over build-time value.
+  const runtimeUrl = typeof window !== 'undefined' && window.__ENV ? window.__ENV.NEXT_PUBLIC_API_URL : null;
+  const baseURL = runtimeUrl || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+
+  const res = await fetch(`${baseURL}${path}`, {
     method,
     headers,
     body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
