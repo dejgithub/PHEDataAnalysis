@@ -1,4 +1,5 @@
 # Render Blueprint - deploys PostgreSQL + API + Web with one click.
+# Uses explicit Docker builds so Render never has to guess the runtime.
 # Docs: https://render.com/docs/blueprint-spec
 
 databases:
@@ -10,10 +11,9 @@ databases:
 services:
   - type: web
     name: phe-api
-    runtime: node
-    rootDir: backend
-    buildCommand: npm install && npx prisma generate && npx prisma migrate deploy && node prisma/seed.js
-    startCommand: npm start
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     plan: free
     healthCheckPath: /api/health
     envVars:
@@ -34,11 +34,12 @@ services:
 
   - type: web
     name: phe-web
-    runtime: node
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
     plan: free
-    envVars:
+    dockerBuildArgs:
+      # If your API URL differs (check after first deploy), edit this value,
+      # then trigger "Manual Deploy" on phe-web. NEXT_PUBLIC_* is baked at build time.
       - key: NEXT_PUBLIC_API_URL
-        sync: false # set to your phe-api URL after the API service exists (e.g. https://phe-api.onrender.com)
+        value: https://phe-api.onrender.com
