@@ -8,6 +8,9 @@ ARG SERVICE=api
 FROM node:20-alpine AS api
 WORKDIR /app
 ENV NODE_ENV=production
+# Placeholder so `prisma generate` passes schema validation at build time.
+# Render injects the real DATABASE_URL at runtime (env vars override image ENV).
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public"
 COPY backend/package*.json ./
 RUN npm ci --omit=dev || npm install --omit=dev
 COPY backend/prisma ./prisma
