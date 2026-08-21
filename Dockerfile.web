@@ -1,0 +1,29 @@
+# Web-only Dockerfile, designed for REPO-ROOT build context.
+# (Render uses the repo root as context for git-backed services.)
+
+############################ WEB deps ############################
+FROM node:20-alpine AS deps
+WORKDIR /fe
+COPY frontend/package*.json ./
+RUN npm ci || npm install
+
+############################ WEB build ############################
+FROM node:20-alpine AS build
+WORKDIR /fe
+COPY --from=deps /fe/node_modules ./node_modules
+COPY frontend/ .
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+############################ WEB run ############################
+FROM node:20-alpine
+WORKDIR /fe
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0
+COPY --from=build /fe/.next/standalone ./
+COPY --from=build /fe/.next/static ./.next/static
+COPY --from=build /fe/public ./public
+EXPOSE 3000
+# Write runtime config from env var, then start the standalone server.
+CMD ["sh", "-c", "mkdir -p public && printf 'window.__ENV={NEXT_PUBLIC_API_URL:\"%s\"};' \"$NEXT_PUBLIC_API_URL\" > public/env.js && node server.js"]
