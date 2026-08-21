@@ -1,0 +1,210 @@
+// PHE Data Analysis System - Prisma Schema
+// Converted from PFM_Data_Analysis_sheet_Updated_New1.xlsx
+// Sheets -> tables: PHEData/PHEDataE -> phe_data (raw only, no formulas),
+// OCATScore/OCATScoreE -> ocat_scores (computed), uploads, users, audit_logs
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DATA_MANAGER
+  VIEWER
+}
+
+enum UploadStatus {
+  PENDING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role       @default(VIEWER)
+  language     String     @default("en") // "en" | "om" (Afaan Oromo)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  uploads      Upload[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Upload {
+  id              Int          @id @default(autoincrement())
+  originalName    String
+  storedName      String
+  sizeBytes       Int          @default(0)
+  language        String       @default("en") // source sheet language: en | om
+  recordsTotal    Int          @default(0)
+  recordsImported Int          @default(0)
+  recordsRejected Int          @default(0)
+  status          UploadStatus @default(PENDING)
+  errors          Json?
+  uploadedById    Int?
+  uploadedBy      User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+  pheRecords      PheData[]
+
+  @@map("uploads")
+}
+
+model PheData {
+  id                Int      @id @default(autoincrement())
+  uploadId          Int?
+  upload            Upload?  @relation(fields: [uploadId], references: [id], onDelete: SetNull)
+
+  // ---- Profile columns (PHEData A..P / PHEDataE C..P) ----
+  start             DateTime?
+  end               DateTime?
+  region            String?
+  branch            String?
+  district          String?
+  zone              String?
+  woreda            String?
+  kebele            String?
+  cboName           String?
+  establishmentYear Int?
+  cboAge            Int?
+  forestAreaHa      Float?
+  totalMembers      Int?
+  maleMembers       Int?
+  femaleMembers     Int?
+  collectionDate    DateTime?
+
+  // ---- GPS (Q..U) ----
+  latitude          Float?
+  longitude         Float?
+  altitude          Float?
+  gpsPrecision      Float?
+
+  // ---- 50 survey answers, raw choice text (V..BS) ----
+  q1                String?
+  q2                String?
+  q3                String?
+  q4                String?
+  q5                String?
+  q6                String?
+  q7                String?
+  q8                String?
+  q9                String?
+  q10               String?
+  q11               String?
+  q12               String?
+  q13               String?
+  q14               String?
+  q15               String?
+  q16               String?
+  q17               String?
+  q18               String?
+  q19               String?
+  q20               String?
+  q21               String?
+  q22               String?
+  q23               String?
+  q24               String?
+  q25               String?
+  q26               String?
+  q27               String?
+  q28               String?
+  q29               String?
+  q30               String?
+  q31               String?
+  q32               String?
+  q33               String?
+  q34               String?
+  q35               String?
+  q36               String?
+  q37               String?
+  q38               String?
+  q39               String?
+  q40               String?
+  q41               String?
+  q42               String?
+  q43               String?
+  q44               String?
+  q45               String?
+  q46               String?
+  q47               String?
+  q48               String?
+  q49               String?
+  q50               String?
+
+  // ---- KoboToolbox metadata (BT..CD) ----
+  dataCollector     String?
+  koboId            String?
+  koboUuid          String?
+  submissionTime    DateTime?
+  validationStatus  String?
+  notes             String?
+  koboStatus        String?
+  submittedBy       String?
+  versionTag        String?
+  tags              String?
+  koboIndex         Int?
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  ocatScore         OcatScore?
+
+  @@index([region])
+  @@index([zone])
+  @@index([woreda])
+  @@index([kebele])
+  @@index([cboName])
+  @@index([collectionDate])
+  @@index([uploadId])
+  @@map("phe_data")
+}
+
+// Computed by the calculation engine (mirrors OCATScore sheet). Never user input.
+model OcatScore {
+  id                 Int      @id @default(autoincrement())
+  pheDataId          Int      @unique
+  pheData            PheData  @relation(fields: [pheDataId], references: [id], onDelete: Cascade)
+
+  governance         Float    @default(0) // /20
+  finance            Float    @default(0) // /20
+  business           Float    @default(0) // /20
+  forestManagement   Float    @default(0) // /20
+  womenEmpowerment   Float    @default(0) // /20
+  totalScore         Float    @default(0) // /100
+  averageScore       Float    @default(0) // /20
+  rank               Int      @default(0)
+  priorityGovernance Int      @default(0)
+  priorityFinance    Int      @default(0)
+  priorityBusiness   Int      @default(0)
+  priorityForest     Int      @default(0)
+  priorityWomen      Int      @default(0)
+  computedAt         DateTime @default(now())
+
+  @@index([rank])
+  @@map("ocat_scores")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String // LOGIN | CREATE | UPDATE | DELETE | IMPORT | EXPORT | RECALCULATE ...
+  entity    String // phe_data | upload | user | auth ...
+  entityId  String?
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
