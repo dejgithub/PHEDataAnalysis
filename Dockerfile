@@ -5,9 +5,11 @@
 ARG SERVICE=api
 
 ############################ API ############################
-FROM node:20-alpine AS api
+FROM node:20-bookworm-slim AS api
 WORKDIR /app
 ENV NODE_ENV=production
+# OpenSSL required by Prisma engines on Debian slim
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 # Placeholder so `prisma generate` passes schema validation at build time.
 # Render injects the real DATABASE_URL at runtime (env vars override image ENV).
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public"
