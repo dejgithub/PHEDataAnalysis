@@ -1,5 +1,6 @@
 # Render Blueprint - deploys PostgreSQL + API + Web with one click.
-# Uses explicit Docker builds so Render never has to guess the runtime.
+# Both services build from the ROOT Dockerfile (dispatcher) using a SERVICE
+# build arg, so the Dockerfile path is always found regardless of settings.
 # Docs: https://render.com/docs/blueprint-spec
 
 databases:
@@ -12,8 +13,11 @@ services:
   - type: web
     name: phe-api
     runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerBuildArgs:
+      - key: SERVICE
+        value: api
     plan: free
     healthCheckPath: /api/health
     envVars:
@@ -35,11 +39,13 @@ services:
   - type: web
     name: phe-web
     runtime: docker
-    dockerfilePath: ./frontend/Dockerfile
-    dockerContext: ./frontend
-    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     dockerBuildArgs:
-      # If your API URL differs (check after first deploy), edit this value,
-      # then trigger "Manual Deploy" on phe-web. NEXT_PUBLIC_* is baked at build time.
+      - key: SERVICE
+        value: web
+      # If your API URL differs after first deploy, edit this value and
+      # trigger "Manual Deploy" on phe-web (NEXT_PUBLIC_* is baked at build time).
       - key: NEXT_PUBLIC_API_URL
         value: https://phe-api.onrender.com
+    plan: free
